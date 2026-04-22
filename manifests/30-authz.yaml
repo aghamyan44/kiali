@@ -1,0 +1,47 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: namespace-deny-all
+  namespace: poc-mesh
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: backend-allow-frontend-read
+  namespace: poc-mesh
+spec:
+  selector:
+    matchLabels:
+      app: backend
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/poc-mesh/sa/frontend-sa
+      to:
+        - operation:
+            methods:
+              - GET
+            paths:
+              - /api/orders
+              - /health
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: backend-deny-payments-example
+  namespace: poc-mesh
+spec:
+  selector:
+    matchLabels:
+      app: backend
+  action: DENY
+  rules:
+    # This rule is intentionally redundant with namespace default deny.
+    # It makes the "payments cannot call backend" example obvious to readers.
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/poc-mesh/sa/payments-sa
